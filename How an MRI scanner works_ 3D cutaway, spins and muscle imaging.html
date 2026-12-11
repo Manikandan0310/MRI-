@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How an MRI scanner works</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#e8edf1;--panel:#fff;--ink:#14212b;--txt:#5b6b77;--line:#cfd8de;--acc:#1f6fd1;--s1:#f0f3f6;--s2:#c4cfd7;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d161d;--panel:#16252f;--ink:#e6eef3;--txt:#8fa3b0;--line:#2b3f4c;--acc:#5aa2ff;--s1:#243742;--s2:#0e171d}}
+:root[data-theme="dark"]{--bg:#0d161d;--panel:#16252f;--ink:#e6eef3;--txt:#8fa3b0;--line:#2b3f4c;--acc:#5aa2ff;--s1:#243742;--s2:#0e171d}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Schibsted Grotesk",system-ui,sans-serif;line-height:1.5;font-size:clamp(14px,1.6vw,16px)}
+main{max-width:1200px;margin:0 auto;padding:clamp(10px,2.5vw,22px)}
+h1{font-size:clamp(1.35rem,4vw,1.9rem);margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:clamp(1.05rem,2.6vw,1.3rem);margin:clamp(20px,4vw,32px) 0 6px}
+h3{font-size:1rem;margin:0 0 6px}
+p{margin:0 0 8px}p.lead,.sub{color:var(--txt);max-width:75ch}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:14px;align-items:start}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:980px){.hero{grid-template-columns:1fr}}
+@media(max-width:760px){.two{grid-template-columns:1fr}.three{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.three{grid-template-columns:1fr}}
+.panel{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:linear-gradient(var(--s1),var(--s2))}
+canvas{display:block;width:100%}
+#c{height:clamp(300px,64vh,640px);touch-action:none;cursor:grab}
+#sl{aspect-ratio:1.25;touch-action:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 12px;background:var(--panel);border-top:1px solid var(--line)}
+button{font:inherit;font-weight:600;font-size:.85rem;padding:7px 12px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sl{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.85rem;flex:1 1 170px}
+.sl input{flex:1;min-width:70px;accent-color:var(--acc)}
+.sl output{font-weight:400;color:var(--txt);min-width:54px;font-variant-numeric:tabular-nums}
+#ar{position:absolute;top:10px;right:10px;border:0;background:var(--acc);color:#fff}
+#hint{position:absolute;left:12px;top:10px;font-size:.78rem;color:var(--txt);pointer-events:none;max-width:60%}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.box.tight{padding:0;overflow:hidden}
+.box p,.box dd{font-size:.9rem}.box p{color:var(--txt)}
+ul.parts{list-style:none;margin:0;padding:0;max-height:min(46vh,340px);overflow:auto}
+.parts li{display:flex;align-items:center;gap:8px;padding:1px 0}
+.parts input{accent-color:var(--acc);width:17px;height:17px}
+.parts button{flex:1;text-align:left;border:0;background:none;padding:5px 6px;min-height:30px;font-weight:500}
+.parts button[aria-current=true]{background:var(--acc);color:#fff}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0}
+#info dt{color:var(--txt);font-size:.85rem}#info dd{margin:0;font-weight:600}
+.pre{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+figure{margin:0}figcaption{font-size:.8rem;color:var(--txt);margin-top:3px}
+.three canvas{aspect-ratio:1;background:#000;border-radius:8px}
+#seq{aspect-ratio:3.4;min-height:170px;background:#0b1319;border-radius:8px}
+#chart{aspect-ratio:2.2;background:#0b1319;border-radius:8px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;color:var(--txt)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+ol{margin:0;padding-left:1.2em;color:var(--txt);max-width:90ch}li{margin:4px 0}
+small{display:block;color:var(--txt);margin-top:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>How an MRI scanner works</h1>
+  <p class="lead">Open up a 1.5 tesla scanner layer by layer, see what the hydrogen nuclei in muscle do inside it, and watch a thigh image being built line by line.</p>
+
+  <section class="hero" aria-label="3D scanner model">
+    <div>
+      <div class="panel" id="stage">
+        <canvas id="c" aria-label="3D cutaway model of an MRI scanner with a patient table"></canvas>
+        <span id="hint">Drag to rotate · scroll or pinch to zoom · click a part</span>
+        <button id="ar" type="button" hidden>View in AR</button>
+        <div class="bar">
+          <button id="tCut" type="button" aria-pressed="false">Cutaway</button>
+          <span class="sl"><label for="ca">Cut angle</label><input id="ca" type="range" min="0" max="360" value="90"></span>
+          <span class="sl"><label for="ex">Explode</label><input id="ex" type="range" min="0" max="100" value="0"></span>
+          <button id="tB0" type="button" aria-pressed="false">Magnetic field</button>
+          <button id="tTurn" type="button" aria-pressed="false">Turntable</button>
+          <button id="tIso" type="button" aria-pressed="false">Isolate part</button>
+          <button id="bRV" type="button">Reset view</button>
+        </div>
+      </div>
+      <small id="arn" hidden>AR needs a phone or headset with WebXR (for example Chrome on a recent Android phone). The 3D view works on any device.</small>
+    </div>
+    <aside>
+      <div class="box" id="info"><h3>Select a part</h3><p>Click a part in the model or the list to see how it works. Try Cutaway first, then Explode.</p></div>
+      <div class="box" style="margin-top:12px"><h3>Parts</h3><ul class="parts" id="list"></ul></div>
+    </aside>
+  </section>
+
+  <h2>Inside the muscle: what the protons do</h2>
+  <p class="sub">Muscle is mostly water, and every water molecule has two hydrogen nuclei (protons) that behave like tiny spinning magnets. Step through what the scanner does to them. Only a tiny excess of protons lines up with the field, so the arrows here stand for that excess.</p>
+  <section class="two">
+    <div class="panel"><canvas id="sl" aria-label="3D view of proton spins in a magnetic field"></canvas>
+      <div class="bar"><button id="s1" type="button">1 · Field on</button><button id="s2" type="button">2 · 90° RF pulse</button><button id="s0" type="button">Reset</button>
+        <button id="sm2" type="button" aria-pressed="true">Fast (T2) view</button><button id="sm1" type="button" aria-pressed="false">Slow (T1) view</button></div></div>
+    <div class="box">
+      <div class="pre" id="tb" role="group" aria-label="Tissue"></div>
+      <p id="sr"></p>
+      <canvas id="chart" aria-label="Signal decay and recovery curves"></canvas>
+      <div class="legend" id="lgc"></div>
+      <p style="margin-top:8px">Left: the sideways signal (what the coil picks up) dies away with time constant <b>T2</b>. Right: the magnetisation along the field grows back with <b>T1</b>. Tissues differ, and that difference is the contrast in the image.</p>
+    </div>
+  </section>
+
+  <h2>How the image is captured</h2>
+  <p class="sub">Each repetition (TR) of the pulse sequence collects one line of k-space, a map of spatial frequencies. After all lines are collected an inverse Fourier transform turns k-space into a picture of the thigh. The signal strength of each tissue depends on its proton density, T1 and T2, and on the TR and TE you choose.</p>
+  <section class="box">
+    <canvas id="seq" aria-label="Spin echo pulse sequence diagram"></canvas>
+    <div class="pre"><button id="pT1" type="button">T1-weighted</button><button id="pT2" type="button">T2-weighted</button><button id="pPD" type="button">Proton density</button>
+      <button id="tFS" type="button" aria-pressed="false">Fat suppression</button><button id="oL" type="button" aria-pressed="true">Linear order</button><button id="oC" type="button" aria-pressed="false">Centre-out order</button>
+      <button id="aP" type="button" aria-pressed="true">Pause</button><button id="aR" type="button">Restart</button></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px 18px">
+      <span class="sl"><label for="tr">TR</label><input id="tr" type="range" min="100" max="5000" step="50" value="3000"><output id="tro"></output></span>
+      <span class="sl"><label for="te">TE</label><input id="te" type="range" min="5" max="150" step="1" value="90"><output id="teo"></output></span>
+      <span class="sl"><label for="nz">Noise</label><input id="nz" type="range" min="0" max="5" step=".25" value="1"><output id="nzo"></output></span>
+      <span class="sl"><label for="sd">Speed</label><input id="sd" type="range" min="10" max="300" value="50"><output id="sdo"></output></span>
+    </div>
+    <p id="ir" style="margin-top:8px"></p>
+    <div class="three">
+      <figure><canvas id="kc" aria-label="k-space"></canvas><figcaption>k-space (log brightness). The red line is the one being collected now.</figcaption></figure>
+      <figure><canvas id="im" aria-label="Reconstructed MRI image of the thigh"></canvas><figcaption>Image from the lines collected so far</figcaption></figure>
+      <figure><canvas id="ph" aria-label="Tissue map of the thigh"></canvas><figcaption>The tissues in the slice</figcaption></figure>
+    </div>
+    <p id="ih" style="margin-top:8px">Move the pointer over the image to read a tissue and its signal.</p>
+    <div class="legend" id="lg"></div>
+  </section>
+
+  <h2>The whole process in six steps</h2>
+  <div class="box"><ol>
+    <li><b>Magnetise.</b> The superconducting coils create a strong, steady field B0 along the bore. Protons in the patient line up with it and spin (precess) at the Larmor frequency, about 64 MHz at 1.5 T.</li>
+    <li><b>Select a slice.</b> The Z gradient coil makes the field vary along the bore, so only the protons in one thin slice have exactly the frequency of the radio pulse.</li>
+    <li><b>Excite.</b> The RF coil sends a 90° pulse that tips the magnetisation of that slice into the transverse plane, where it can be detected. A later 180° pulse refocuses it to make an echo at time TE.</li>
+    <li><b>Encode position.</b> The Y gradient gives each row a different phase (phase encoding) and the X gradient gives each column a different frequency while the signal is read (frequency encoding).</li>
+    <li><b>Receive.</b> The surface coil near the muscle picks up the weak echo. Each repetition fills one line of k-space.</li>
+    <li><b>Reconstruct.</b> After all lines are collected, an inverse Fourier transform converts k-space into the image. T1, T2 and proton density decide how bright each tissue looks.</li></ol></div>
+  <small>The scanner model is built in code from typical real proportions of a 1.5 T whole-body magnet and is not a CAD model of one manufacturer's product; real designs differ. The thigh slice is a simulated cross-section with typical 1.5 T tissue values (for example muscle T1 about 1,000 ms and T2 about 33 ms). The image comes from a spin-echo signal equation with simple noise, and flow, motion and other effects are left out. Part specifications are typical ranges.</small>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TP=Math.PI*2,D2R=Math.PI/180;
+// ================= shared: tissues and thigh phantom (lengths in cm) =================
+const TT={skin:{n:'Skin',c:'#d9a38c',pd:.7,t1:600,t2:40},fat:{n:'Fat',c:'#f2cf5b',pd:1,t1:260,t2:80},muscle:{n:'Muscle',c:'#b5483f',pd:.8,t1:1010,t2:33},
+ cortex:{n:'Cortical bone',c:'#efe7d4',pd:.05,t1:500,t2:1},marrow:{n:'Bone marrow',c:'#e8a24a',pd:.9,t1:300,t2:60},blood:{n:'Blood vessel',c:'#7a4bd1',pd:.95,t1:1400,t2:250},
+ nerve:{n:'Nerve',c:'#c9c9c9',pd:.75,t1:900,t2:55},edema:{n:'Muscle oedema (injury)',c:'#4fc3f7',pd:.9,t1:1400,t2:100}};
+const TK=Object.keys(TT),TI=Object.fromEntries(TK.map((k,i)=>[k,i+1]));
+const SHAPES=[ // order matters: later paints over earlier
+ {k:'skin',x:0,y:0,a:7.9,b:7.6,p:0},{k:'fat',x:0,y:0,a:7.65,b:7.35,p:0},
+ {k:'muscle',x:0,y:4.9,a:1.8,b:1.4,p:0},{k:'muscle',x:-4.2,y:2.4,a:2.4,b:3,p:-25},{k:'muscle',x:3.7,y:2.8,a:2.1,b:2.7,p:28},{k:'muscle',x:0,y:2.5,a:2.4,b:1.2,p:0},
+ {k:'muscle',x:4.9,y:-1.8,a:2.1,b:3,p:-22},{k:'muscle',x:-3.8,y:-3.4,a:2.3,b:2.3,p:0},{k:'muscle',x:1.6,y:-4.2,a:3.1,b:2,p:10},
+ {k:'cortex',x:0,y:-.2,a:1.8,b:1.8,p:0},{k:'marrow',x:0,y:-.2,a:1.1,b:1.1,p:0},
+ {k:'blood',x:3,y:.4,a:.5,b:.5,p:0},{k:'blood',x:3.9,y:-.5,a:.55,b:.55,p:0},{k:'nerve',x:-.3,y:-2.3,a:.5,b:.5,p:0},
+ {k:'edema',x:-4.6,y:3.2,a:1.1,b:.8,p:-20,only:'muscle'}];
+const N=128,FOVC=20,PXC=FOVC/N,TMAP=new Uint8Array(N*N);
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i-63.5)*PXC,y=(63.5-j)*PXC;let t=0;
+  for(const s of SHAPES){const c=Math.cos(s.p*D2R),sn=Math.sin(s.p*D2R),dx=x-s.x,dy=y-s.y,u=(dx*c+dy*sn)/s.a,v=(-dx*sn+dy*c)/s.b;if(u*u+v*v<=1&&(!s.only||t===TI[s.only]))t=TI[s.k]}
+  TMAP[j*N+i]=t}
+// ================= 3D scene helpers =================
+function studioEnv(renderer){const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,512);
+  gr.addColorStop(0,'#f6f9fc');gr.addColorStop(.5,'#bcc8d2');gr.addColorStop(.52,'#6f7b85');gr.addColorStop(1,'#2a3239');g.fillStyle=gr;g.fillRect(0,0,1024,512);g.fillStyle='#fff';
+  [[100,50,240,70],[540,30,280,60],[820,110,170,50],[330,150,130,40]].forEach(q=>g.fillRect(...q));
+  const t=new THREE.CanvasTexture(c);t.mapping=THREE.EquirectangularReflectionMapping;t.encoding=THREE.sRGBEncoding;return new THREE.PMREMGenerator(renderer).fromEquirectangular(t).texture}
+const M=(c,m=.2,r=.5,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:m,roughness:r},o));
+const mk=(geo,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);return m};
+const B=(w,h,d,mat,x,y,z)=>mk(new THREE.BoxGeometry(w,h,d),mat,x,y,z);
+const CYZ=(r,len,mat,x,y,z,seg=40)=>{const g=new THREE.CylinderGeometry(r,r,len,seg);g.rotateX(Math.PI/2);return mk(g,mat,x,y,z)};
+const TUBE=(r,len,mat,seg=72)=>{const g=new THREE.CylinderGeometry(r,r,len,seg,1,true);g.rotateX(Math.PI/2);mat.side=THREE.DoubleSide;return mk(g,mat)};
+const torus=(r,t,z,mat,seg=96)=>mk(new THREE.TorusGeometry(r,t,14,seg),mat,0,0,z);
+function rr(w,h,r){const s=new THREE.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
+const ringHole=(s,r)=>{const h=new THREE.Path();h.absarc(0,0,r,0,TP,true);s.holes.push(h);return s};
+function EX(shape,depth,bev=.012){const g=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:4,curveSegments:56});g.translate(0,0,-depth/2);return g}
+// ================= 1. scanner scene =================
+const cv=$('c'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.localClippingEnabled=true;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(36,2,.1,100);scene.environment=studioEnv(renderer);
+scene.add(new THREE.HemisphereLight(0xffffff,0x56626c,.55));
+const key=new THREE.DirectionalLight(0xffffff,1.15);key.position.set(4,8,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:1,far:24});key.shadow.bias=-.0003;key.shadow.radius=4;scene.add(key);
+const fillL=new THREE.DirectionalLight(0xbcd4ff,.45);fillL.position.set(-6,3,-3);scene.add(fillL);
+const world=new THREE.Group();scene.add(world);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(7,64),new THREE.MeshStandardMaterial({color:0xaeb8c0,roughness:.85,metalness:0}));floor.rotation.x=-Math.PI/2;floor.position.y=-.002;floor.receiveShadow=true;world.add(floor);
+const G=new THREE.Group();G.position.y=1.1;world.add(G);
+const WHITE=()=>new THREE.MeshPhysicalMaterial({color:0xf3f5f7,roughness:.28,metalness:0,clearcoat:1,clearcoatRoughness:.12});
+const steel=()=>M(0x9aa5ae,.9,.35),dark=()=>M(0x24292e,.4,.55),cu=()=>M(0xc77b4a,1,.28),gold=()=>M(0xd4af37,1,.3);
+const glassM=(o=.3,c=0xdfe9f0)=>M(c,.2,.3,{transparent:true,opacity:o,depthWrite:false});
+const parts=[];const NOCUT=new Set(['table','limb','sc','comp']);
+function part(id,name,grp,parent,ex,info){grp.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.pid=id;o.material=o.material.clone();o.material.userData.o={t:o.material.transparent,op:o.material.opacity,dw:o.material.depthWrite,s:o.material.side}}});
+  parent.add(grp);const p={id,name,grp,ex:new THREE.Vector3(...ex),info,vis:true,home:grp.position.clone()};parts.push(p);return grp}
+// --- cover
+let g=new THREE.Group();{const hs=rr(2.15,2.2,.62);ringHole(hs,.36);g.add(mk(EX(hs,1.6,.04),WHITE()));
+  [-1,1].forEach(s=>{g.add(torus(.385,.032,s*.84,WHITE()));g.add(torus(.355,.007,s*.868,M(0x1f6fd1,.1,.3,{emissive:0x1f6fd1,emissiveIntensity:.8})))});
+  for(let i=0;i<8;i++)[-1,1].forEach(s=>g.add(B(.012,.55,.035,dark(),s*1.077,0,-.55+i*.157)));
+  const c=document.createElement('canvas');c.width=256;c.height=72;const x=c.getContext('2d');x.fillStyle='#071017';x.fillRect(0,0,256,72);x.fillStyle='#7fe3ff';x.font='700 44px sans-serif';x.textAlign='center';x.fillText('1.5 T',128,52);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;g.add(mk(new THREE.PlaneGeometry(.36,.1),new THREE.MeshBasicMaterial({map:t,toneMapped:false}),0,.82,.8445));g.add(B(.4,.14,.004,dark(),0,.82,.8425))}
+part('cover','Outer cover',g,G,[0,0,-2.7],{fn:'A plastic and fibreglass housing that gives the patient a smooth, open-looking bore and hides the magnet. It is not the magnetic shield. It carries lighting, ventilation and an intercom for the patient.',sp:[['Bore','about 60–70 cm'],['Length','about 1.5–1.7 m'],['Field shown','1.5 T (3 T is also common)']]});
+// --- cryostat
+g=new THREE.Group();{const vs=()=>M(0xaab4bd,.85,.4,{transparent:true,opacity:.42,depthWrite:false});g.add(TUBE(.95,1.5,vs()),TUBE(.56,1.5,vs()),TUBE(.9,1.42,M(0xcfd6dc,.9,.3,{transparent:true,opacity:.3,depthWrite:false})));
+  [-1,1].forEach(s=>{const r=new THREE.Mesh(new THREE.RingGeometry(.56,.95,72),M(0x8d98a2,.9,.4,{side:THREE.DoubleSide}));r.position.z=s*.75;g.add(r)});
+  const pts=[new THREE.Vector2(.62,-.65),new THREE.Vector2(.8,-.65),new THREE.Vector2(.8,.65),new THREE.Vector2(.62,.65),new THREE.Vector2(.62,-.65)],he=new THREE.LatheGeometry(pts,72);he.rotateX(Math.PI/2);
+  g.add(mk(he,M(0x62c4ff,0,.2,{transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false})))}
+part('cryo','Cryostat (helium vessel)',g,G,[0,0,-1.1],{fn:'A double-walled, vacuum-insulated vessel that holds the magnet wire in liquid helium at about 4 K (−269 °C). Layers of insulation and a thermal shield stop heat leaking in, so the wire stays superconducting.',sp:[['Temperature','about 4.2 K'],['Helium','~1,500 L in older magnets; newer sealed designs use far less'],['Insulation','vacuum plus a shield']]});
+// --- main coils
+g=new THREE.Group();[.14,.37,.58].forEach(z=>[-1,1].forEach(s=>g.add(torus(.67,.05,s*z,gold(),96))));[-1,1].forEach(s=>g.add(torus(.8,.04,s*.7,M(0xb08d2a,1,.35),96)));
+part('coils','Superconducting main coils (B0)',g,G,[0,0,-1.1],{fn:'Niobium-titanium wire wound into several large coils creates the strong, steady field B0 along the bore. After the current is ramped up it keeps flowing without a power supply because the cold wire has no resistance. Opposing coils at the ends cancel the stray field outside.',sp:[['Field','1.5 T, about 30,000 times Earth’s field'],['Wire','niobium-titanium'],['Uniformity','a few parts per million over the image volume']]});
+// --- cold head
+g=new THREE.Group();g.add(mk(new THREE.CylinderGeometry(.07,.07,.34,24),steel(),0,.9,-.2));g.add(B(.22,.17,.2,dark(),0,1.04,-.2));g.add(mk(new THREE.CylinderGeometry(.04,.04,.12,16),M(0xd8dde1,.9,.3),0,.72,-.2));
+part('cold','Cold head',g,G,[0,.6,-1.1],{fn:'A cryocooler that re-condenses helium that boils off and holds the magnet at about 4 K. It is driven by helium gas sent through two hoses from the compressor.',sp:[['Cooling','about 4 K'],['Operation','runs continuously']]});
+// --- compressor (world) and hoses
+g=new THREE.Group();g.add(B(.75,1.15,.7,M(0xdfe3e6,.2,.5),1.55,.58,-2.3),B(.6,.06,.5,dark(),1.55,1.16,-2.3));for(let i=0;i<6;i++)g.add(B(.5,.015,.02,dark(),1.55,.2+i*.1,-1.95));
+{const c=new THREE.CatmullRomCurve3([new THREE.Vector3(0,2.15,-.2),new THREE.Vector3(0,2.3,-1.2),new THREE.Vector3(1.0,1.7,-2.0),new THREE.Vector3(1.55,1.2,-2.3)]);g.add(mk(new THREE.TubeGeometry(c,40,.02,8),M(0x15181b,0,.7)))}
+part('comp','Helium compressor',g,world,[1.4,0,-1.6],{fn:'Sits in the equipment room and circulates compressed helium gas to the cold head in a closed loop. It is cooled by water or air and removes the heat the cold head extracts.',sp:[['Power','several kW'],['Loop','closed, no helium consumed']]});
+// --- shim
+g=new THREE.Group();g.add(TUBE(.51,1.2,M(0x7b858f,.8,.45,{transparent:true,opacity:.5,depthWrite:false})));for(let i=0;i<20;i++){const a=i*TP/20,b=B(.06,.012,.14,steel(),.512*Math.cos(a),.512*Math.sin(a),((i*7)%9-4)*.11);b.rotation.z=a+Math.PI/2;g.add(b)}
+part('shim','Shim coils and iron shims',g,G,[0,0,.5],{fn:'Small adjustable coils and steel plates fine-tune the magnetic field so it is the same everywhere across the imaging volume. Any small variation would blur the image or distort it.',sp:[['Uniformity','a few ppm over the image volume'],['Adjusted','at installation and by service']]});
+// --- gradient coils
+g=new THREE.Group();g.add(TUBE(.445,1.3,M(0x3f8f8a,.2,.45,{transparent:true,opacity:.3,depthWrite:false})));
+function saddle(r,thc,h,z1,z2,mat){const pts=[],P=(th,z)=>new THREE.Vector3(r*Math.cos(th),r*Math.sin(th),z);for(let i=0;i<=8;i++)pts.push(P(thc-h+2*h*i/8,z1));for(let i=1;i<=3;i++)pts.push(P(thc+h,z1+(z2-z1)*i/4));for(let i=0;i<=8;i++)pts.push(P(thc+h-2*h*i/8,z2));for(let i=1;i<=3;i++)pts.push(P(thc-h,z2-(z2-z1)*i/4));
+  return mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true,'centripetal'),120,.007,6,true),mat)}
+const gxm=M(0xff8a3d,.8,.35),gym=M(0x4cd964,.8,.35),gzm=M(0x4aa3ff,.8,.35);
+[[35,1],[145,1]].forEach(([d,_])=>[1,-1].forEach(s=>{const a=s>0?[.06,.58]:[-.58,-.06];g.add(saddle(.46,d*D2R,32*D2R,a[0],a[1],gxm));g.add(saddle(.46,(d+90)*D2R,32*D2R,a[0],a[1],gym))}));
+[.1,.26,.44].forEach(z=>[-1,1].forEach(s=>g.add(torus(.452,.007,s*z,gzm,64))));
+part('grad','Gradient coils (X, Y, Z)',g,G,[0,0,1.9],{fn:'Three sets of coils add a small extra field that changes steadily with position. Because the proton frequency depends on the field, this tells the scanner where a signal comes from: Z selects the slice, X encodes columns by frequency and Y encodes rows by phase. Switching them quickly makes the loud knocking noise.',sp:[['Strength','about 20–45 mT/m'],['Slew rate','about 100–200 T/m/s'],['Noise','roughly 95–115 dB']]});
+// --- RF coil
+g=new THREE.Group();[-1,1].forEach(s=>g.add(torus(.385,.011,s*.38,cu(),72)));for(let i=0;i<16;i++){const a=i*TP/16;g.add(CYZ(.006,.76,cu(),.385*Math.cos(a),.385*Math.sin(a),0,8));[-1,1].forEach(s=>{const c=B(.03,.022,.02,M(0xf2efe6,0,.6),.385*Math.cos(a),.385*Math.sin(a),s*.38);c.rotation.z=a;g.add(c)})}
+g.add(TUBE(.405,.8,M(0xc77b4a,.9,.4,{transparent:true,opacity:.18,depthWrite:false})));
+part('rf','RF body coil (transmit)',g,G,[0,0,3.1],{fn:'A birdcage antenna that sends short radio-frequency pulses at the proton’s Larmor frequency, about 64 MHz at 1.5 T (128 MHz at 3 T). Each pulse tips the magnetisation sideways so that it can be detected, and later pulses make the echo.',sp:[['Frequency','63.9 MHz at 1.5 T'],['Pulse length','about 1 ms'],['Peak power','tens of kW']]});
+// --- liner
+g=new THREE.Group();g.add(TUBE(.358,1.7,M(0xe8eef2,.1,.35,{transparent:true,opacity:.5,depthWrite:false})),TUBE(.35,1.7,M(0xe8eef2,.1,.35,{transparent:true,opacity:.35,depthWrite:false})));g.add(B(.5,.012,.05,M(0xffffff,0,.5,{emissive:0xffffff,emissiveIntensity:.7}),0,.345,.3));
+part('liner','Patient bore liner',g,G,[0,0,4.3],{fn:'A smooth tube that separates the patient from the coils. It holds the lighting, air flow and, in many scanners, the laser line used to position the patient.',sp:[['Bore diameter','about 60–70 cm']]});
+// --- table
+g=new THREE.Group();g.add(B(.5,.05,2.4,M(0x30363b,.2,.5),0,.985,.6),B(.42,.012,2.3,M(0x1d3b5c,0,.8),0,1.016,.6),B(.9,.18,1.3,M(0x2b3238,.3,.55),0,.09,2.1),B(.42,.6,.42,steel(),0,.48,2.1),B(.46,.1,1.5,M(0x4a545c,.5,.4),0,.935,1.45));
+part('table','Patient table',g,world,[0,0,1.3],{fn:'A non-magnetic table that slides the patient in so that the body part to be imaged sits at the centre of the magnet (the isocentre), where the field is most uniform.',sp:[['Material','non-magnetic'],['Positioning','accurate to a few mm']]});
+// --- limb: 3D thigh built from the same shapes as the image
+g=new THREE.Group();{const col={skin:0xd9a38c,fat:0xf2cf5b,muscle:0xb5483f,cortex:0xefe7d4,marrow:0xe8a24a,blood:0x7a4bd1,nerve:0xcfcfcf,edema:0x4fc3f7};
+  SHAPES.forEach((s,i)=>{const sh=new THREE.Shape();sh.absellipse(s.x/100,s.y/100,s.a/100,s.b/100,0,TP,false,s.p*D2R);if(s.k==='cortex'){const h=new THREE.Path();h.absellipse(0,-.002,.011,.011,0,TP,true,0);sh.holes.push(h)}
+    const d=.9+.003*i,m=M(col[s.k],0,.55,s.k==='edema'?{emissive:0x1b8fc9,emissiveIntensity:.5}:s.k==='skin'||s.k==='fat'?{transparent:true,opacity:.55,depthWrite:false}:undefined),ge=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false,curveSegments:36});ge.translate(0,0,-d/2);g.add(mk(ge,m))})}
+part('limb','Thigh (muscle) being imaged',g,G,[0,.7,.2],{fn:'A cross-section through the thigh: skin, fat, the muscle groups around the femur, blood vessels, the sciatic nerve and a small injured area (oedema) in one muscle. The signal comes from hydrogen in the water of these tissues.',sp:[['Muscle at 1.5 T','T1 about 1,010 ms, T2 about 33 ms'],['Fat','T1 about 260 ms, T2 about 80 ms'],['Oedema','long T2, so bright on T2 images']]});
+// --- surface coil and slice marker
+g=new THREE.Group();g.add(torus(.095,.014,0,M(0x2e6f9e,.3,.4),64),B(.07,.035,.12,M(0x1c1f22,.2,.5),0,.1,0));{const c=new THREE.CatmullRomCurve3([new THREE.Vector3(0,.1,.05),new THREE.Vector3(.06,.14,.5),new THREE.Vector3(.12,-.05,1.1),new THREE.Vector3(.1,-.09,1.6)]);g.add(mk(new THREE.TubeGeometry(c,40,.008,8),M(0x15181b,0,.7)))}
+part('sc','Surface receive coil',g,G,[0,.9,.3],{fn:'A flexible coil placed close to the thigh to pick up the very weak radio signal from the muscle. Being near the tissue gives a much better signal-to-noise ratio than the body coil.',sp:[['Signal','microvolt level'],['Frequency','same as the transmit pulse']]});
+const slice=mk(new THREE.BoxGeometry(.3,.3,.004),new THREE.MeshBasicMaterial({color:0x4fe3ff,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide}));G.add(slice);
+const rfRing=mk(new THREE.TorusGeometry(1,.012,8,64),new THREE.MeshBasicMaterial({color:0x6ad0ff,transparent:true,opacity:0}));G.add(rfRing);
+// --- magnetic field lines
+const flines=new THREE.Group();flines.visible=false;G.add(flines);const FC=[],FP=[];
+for(let i=0;i<12;i++){const a=i*TP/12*1.0,rho=[.1,.22,.3][i%3],s=1+rho*2,x=rho*Math.cos(a),y=rho*Math.sin(a),ox=Math.cos(a),oy=Math.sin(a);
+  const pts=[[x,y,-1.5],[x,y,-.7],[x,y,0],[x,y,.7],[x,y,1.5],[x+ox*.7*s,y+oy*.7*s,2.05],[ox*1.45*s,oy*1.45*s,1.2],[ox*1.7*s,oy*1.7*s,0],[ox*1.45*s,oy*1.45*s,-1.2],[x+ox*.7*s,y+oy*.7*s,-2.05]].map(p=>new THREE.Vector3(...p));
+  const c=new THREE.CatmullRomCurve3(pts,true,'centripetal');FC.push(c);flines.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(c.getPoints(120)),new THREE.LineBasicMaterial({color:0x56b6ff,transparent:true,opacity:.7})))}
+const fpg=new THREE.BufferGeometry(),fpp=new Float32Array(FC.length*7*3);fpg.setAttribute('position',new THREE.BufferAttribute(fpp,3));const fpt=new THREE.Points(fpg,new THREE.PointsMaterial({color:0xffffff,size:.06,sizeAttenuation:true}));fpt.frustumCulled=false;flines.add(fpt);
+// --- selection, explode, cutaway
+let sel=null,isolate=false,exT=0,exC=0,cutOn=false,turn=false;
+const clip=new THREE.Plane(new THREE.Vector3(-1,0,0),0);
+function setClip(){const a=$('ca').value*D2R;clip.normal.set(-Math.cos(a),-Math.sin(a),0);clip.constant=Math.sin(a)*1.1}
+function applyCut(){parts.forEach(p=>{if(NOCUT.has(p.id))return;p.grp.traverse(o=>{if(!o.isMesh)return;const m=o.material;m.clippingPlanes=cutOn?[clip]:null;m.side=cutOn?THREE.DoubleSide:m.userData.o.s;m.needsUpdate=true})})}
+const list=$('list');
+parts.forEach(p=>{const li=document.createElement('li');li.innerHTML=`<input type="checkbox" checked id="v_${p.id}" aria-label="Show ${p.name}"><button type="button" id="b_${p.id}">${p.name}</button>`;list.appendChild(li);$('v_'+p.id).onchange=e=>{p.vis=e.target.checked};$('b_'+p.id).onclick=()=>select(p.id)});
+function select(id){sel=sel===id?null:id;parts.forEach(p=>$('b_'+p.id).setAttribute('aria-current',p.id===sel));const p=parts.find(q=>q.id===sel);
+  $('info').innerHTML=p?`<h3>${p.name}</h3><p>${p.info.fn}</p><dl>${p.info.sp.map(s=>`<dt>${s[0]}</dt><dd>${s[1]}</dd>`).join('')}</dl>`:'<h3>Select a part</h3><p>Click a part in the model or the list to see how it works. Try Cutaway first, then Explode.</p>';restyle()}
+function restyle(){parts.forEach(p=>p.grp.traverse(o=>{if(!o.isMesh)return;const m=o.material,d=m.userData.o,on=p.id===sel,gh=isolate&&sel&&!on;if(m.emissive&&!m.userData.e0)m.userData.e0=[m.emissive.getHex(),m.emissiveIntensity];
+  if(m.emissive){m.emissive.setHex(on?0x2a66ff:m.userData.e0[0]);m.emissiveIntensity=on?.4:m.userData.e0[1]}m.transparent=gh||d.t;m.opacity=gh?.06:d.op;m.depthWrite=gh?false:d.dw;m.needsUpdate=true}))}
+const tog=(id,fn)=>$(id).onclick=()=>{const v=$(id).getAttribute('aria-pressed')!=='true';$(id).setAttribute('aria-pressed',v);fn(v)};
+tog('tCut',v=>{cutOn=v;applyCut()});tog('tB0',v=>flines.visible=v);tog('tTurn',v=>turn=v);tog('tIso',v=>{isolate=v;restyle()});
+$('ca').oninput=setClip;$('ex').oninput=e=>exT=e.target.value/100;setClip();
+let az=.75,el=.2,dist=8;const tgt=new THREE.Vector3(0,1,.3);$('bRV').onclick=()=>{az=.75;el=.2;dist=8};
+const ptr=new Map();let moved=0,t0=0,pd=0;const ray=new THREE.Raycaster(),v2=new THREE.Vector2();
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;t0=performance.now();if(ptr.size===2){const [a,b]=[...ptr.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const p=ptr.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+  if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);dist=Math.max(2.5,Math.min(22,dist*pd/d));pd=d}else if(renderer.xr.isPresenting)world.rotation.y+=dx*.01;else{az-=dx*.008;el=Math.max(-.1,Math.min(1.4,el+dy*.006))}});
+cv.addEventListener('pointerup',e=>{ptr.delete(e.pointerId);if(moved<5&&performance.now()-t0<400){const r=cv.getBoundingClientRect();v2.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(v2,cam);
+  const h=ray.intersectObjects(world.children,true).find(h=>{if(!h.object.userData.pid)return false;if(isolate&&sel&&h.object.userData.pid!==sel)return false;let o=h.object;while(o){if(!o.visible)return false;o=o.parent}if(cutOn&&h.object.material.clippingPlanes&&clip.distanceToPoint(h.point)<0)return false;return true});if(h)select(h.object.userData.pid)}});
+cv.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(2.5,Math.min(22,dist*Math.exp(e.deltaY*.001)))},{passive:false});
+// ================= 2. spin lab =================
+const slc=$('sl'),r2=new THREE.WebGLRenderer({canvas:slc,antialias:true,alpha:true});r2.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc2=new THREE.Scene(),cm2=new THREE.PerspectiveCamera(40,1,.1,50);cm2.position.set(2.8,1.7,3.4);cm2.lookAt(0,.1,0);sc2.add(new THREE.HemisphereLight(0xffffff,0x445566,1));
+const sg=new THREE.Group();sc2.add(sg);const shell=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.MeshBasicMaterial({color:0x7aa8d0,wireframe:true,transparent:true,opacity:.12}));sc2.add(shell);
+const b0=new THREE.ArrowHelper(new THREE.Vector3(0,1,0),new THREE.Vector3(-1.5,-1.1,0),2.4,0x56b6ff,.25,.12);sc2.add(b0);
+const TX=(t,x,y,z)=>{const c=document.createElement('canvas');c.width=256;c.height=64;const q=c.getContext('2d');q.fillStyle='#fff';q.font='700 34px sans-serif';q.fillText(t,4,44);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));s.scale.set(1.2,.3,1);s.position.set(x,y,z);return s};
+sc2.add(TX('B0 (field)',-1.4,1.5,0));
+const NS=40,spins=[],dw=[],ph0=[],rnd=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})();
+for(let i=0;i<NS;i++){const a=new THREE.ArrowHelper(new THREE.Vector3(0,1,0),new THREE.Vector3(),.9,0xffb04a,.2,.1);sg.add(a);spins.push(a);dw.push(Math.tan(Math.PI*(rnd()-.5)*.96));ph0.push(rnd()*TP)}
+const rand0=spins.map(()=>{const u=rnd()*2-1,t=rnd()*TP,r=Math.sqrt(1-u*u);return new THREE.Vector3(r*Math.cos(t),u,r*Math.sin(t))});
+const netA=new THREE.ArrowHelper(new THREE.Vector3(0,1,0),new THREE.Vector3(),1,0xffee55,.3,.16);sg.add(netA);
+let SS={on:0,aln:0,flip:0,t:-1,view:'T2',tis:'muscle',lab:true};
+const lerpV=(a,b,t)=>a.clone().lerp(b,t);
+function spinUpdate(dt){
+  if(SS.on&&SS.aln<1)SS.aln=Math.min(1,SS.aln+dt*1.2);if(!SS.on&&SS.aln>0)SS.aln=Math.max(0,SS.aln-dt*2);
+  if(SS.flipping){SS.flip=Math.min(1,SS.flip+dt*1.1);if(SS.flip>=1){SS.flipping=false;SS.t=0}}
+  const T=TT[SS.tis];if(SS.t>=0)SS.t+=dt*(SS.view==='T2'?40:600);
+  const net=new THREE.Vector3();
+  spins.forEach((a,i)=>{let v;
+    if(SS.flip>0){const tilt=SS.flip*Math.PI/2;let th=tilt;if(SS.t>=0){th=Math.acos(1-Math.exp(-SS.t/T.t1))}
+      const phi=SS.t>=0?dw[i]*SS.t/T.t2:0,r=Math.sin(th);v=new THREE.Vector3(r*Math.cos(phi),Math.cos(th),r*Math.sin(phi))}
+    else{const cone=new THREE.Vector3(Math.sin(.35+.25*((i%5)/5))*Math.cos(ph0[i]),1,Math.sin(.35+.25*((i%5)/5))*Math.sin(ph0[i])).normalize();v=lerpV(rand0[i],cone,SS.aln).normalize()}
+    a.setDirection(v);a.setLength(.9,.2,.1);net.add(v)});
+  net.multiplyScalar(1/NS);const L=net.length();if(L>.02){netA.visible=true;netA.setDirection(net.clone().normalize());netA.setLength(L*1.3,.3,.16)}else netA.visible=false;
+  sg.rotation.y+=SS.lab&&(SS.aln>.9)?dt*1.5:0;
+  const mz=SS.flip>0?(SS.t>=0?1-Math.exp(-SS.t/T.t1):Math.cos(SS.flip*Math.PI/2)):SS.aln,mxy=SS.flip>0?(SS.t>=0?Math.sqrt(Math.max(0,1-mz*mz))*Math.exp(-SS.t/T.t2):Math.sin(SS.flip*Math.PI/2)):0;
+  SS.mz=mz;SS.mxy=mxy;
+  $('sr').textContent=!SS.on?'Field off: the proton spins point in random directions, so they cancel and there is no net magnetisation.':SS.flip===0?'Field on: spins line up with B0 (slightly) and precess around it. Their sum is a net magnetisation M along the field, which is too weak and too steady to detect directly.'
+   :SS.t<0?'The 90° RF pulse tips the magnetisation sideways into the transverse plane, where it spins and can be detected by a coil.':`${(SS.t).toFixed(0)} ms after the pulse (${TT[SS.tis].n}): sideways signal ${(mxy*100).toFixed(0)}%, along the field ${(mz*100).toFixed(0)}%. The spins fan out (T2 decay) while the magnetisation along the field slowly regrows (T1 recovery). ${SS.view==='T2'?'Showing the fast T2 process in slow motion.':'Showing the slow T1 recovery.'}`}
+const setSS=o=>Object.assign(SS,o);
+$('s1').onclick=()=>{SS.on=SS.on?0:1;if(!SS.on){SS.flip=0;SS.flipping=false;SS.t=-1}$('s1').textContent=SS.on?'1 · Field off':'1 · Field on'};$('s2').onclick=()=>{if(!SS.on){SS.on=1;$('s1').textContent='1 · Field off'}SS.aln=1;SS.flip=0;SS.flipping=true;SS.t=-1};$('s0').onclick=()=>{setSS({on:0,aln:0,flip:0,flipping:false,t:-1});$('s1').textContent='1 · Field on'};
+$('sm2').onclick=()=>{SS.view='T2';$('sm2').setAttribute('aria-pressed',true);$('sm1').setAttribute('aria-pressed',false)};$('sm1').onclick=()=>{SS.view='T1';$('sm1').setAttribute('aria-pressed',true);$('sm2').setAttribute('aria-pressed',false)};
+const TL=['muscle','fat','edema','marrow','blood'];$('tb').innerHTML=TL.map(k=>`<button type="button" data-k="${k}" aria-pressed="${k==='muscle'}">${TT[k].n.split(' ')[0]}</button>`).join('');
+$('tb').querySelectorAll('button').forEach(b=>b.onclick=()=>{SS.tis=b.dataset.k;$('tb').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('lgc').innerHTML=TL.map(k=>`<span><i style="background:${TT[k].c}"></i>${TT[k].n}: T1 ${TT[k].t1} ms, T2 ${TT[k].t2} ms</span>`).join('');
+// ================= 3. image formation =================
+let TR=3000,TE=90,FS=false,order='linear',noiseP=1,playing=true,lps=50,pos=0,hold=0;
+const Kr=new Float64Array(N*N),Ki=new Float64Array(N*N),Sg=new Float64Array(N*N),Rr=new Float64Array(N*N),Ri=new Float64Array(N*N);let scale=1,ordr=[];
+function fft1(re,im,inv){const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let len=2;len<=n;len<<=1){const ang=TP/len*(inv?1:-1),wr=Math.cos(ang),wi=Math.sin(ang),h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<h;k++){const a=i+k,b=a+h,xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}
+  if(inv)for(let i=0;i<n;i++){re[i]/=n;im[i]/=n}}
+const tr_=new Float64Array(N),ti_=new Float64Array(N);
+function fft2(re,im,inv){for(let j=0;j<N;j++){for(let i=0;i<N;i++){tr_[i]=re[j*N+i];ti_[i]=im[j*N+i]}fft1(tr_,ti_,inv);for(let i=0;i<N;i++){re[j*N+i]=tr_[i];im[j*N+i]=ti_[i]}}
+  for(let i=0;i<N;i++){for(let j=0;j<N;j++){tr_[j]=re[j*N+i];ti_[j]=im[j*N+i]}fft1(tr_,ti_,inv);for(let j=0;j<N;j++){re[j*N+i]=tr_[j];im[j*N+i]=ti_[j]}}}
+const sigOf=k=>{const t=TT[k];let s=t.pd*(1-Math.exp(-TR/t.t1))*Math.exp(-TE/t.t2);if(FS&&(k==='fat'||k==='marrow'))s*=.04;return s};
+function gauss(){return Math.sqrt(-2*Math.log(Math.random()+1e-12))*Math.cos(TP*Math.random())}
+function acquire(){ // build k-space from the signal equation
+  const sk={};TK.forEach(k=>sk[k]=sigOf(k));let mx=0;for(let i=0;i<N*N;i++){const t=TMAP[i];Sg[i]=t?sk[TK[t-1]]:0;mx=Math.max(mx,Sg[i])}
+  const re=Float64Array.from(Sg),im=new Float64Array(N*N);fft2(re,im,false);const sig=noiseP/100*mx*N;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const si=(i+N/2)%N,sj=(j+N/2)%N,a=j*N+i;Kr[sj*N+si]=re[a]+(sig?gauss()*sig:0);Ki[sj*N+si]=im[a]+(sig?gauss()*sig:0)}
+  ordr=[];if(order==='linear')for(let j=0;j<N;j++)ordr.push(j);else{ordr.push(N/2);for(let d=1;d<N/2;d++){ordr.push(N/2+d);ordr.push(N/2-d)}ordr.push(0)}
+  const full=recon(N);const srt=Float64Array.from(full).sort();scale=srt[Math.floor(N*N*.995)]||1;pos=0;hold=0}
+function recon(nl){Rr.fill(0);Ri.fill(0);for(let q=0;q<nl;q++){const j=ordr[q];for(let i=0;i<N;i++){const sj=(j+N/2)%N,si=(i+N/2)%N;Rr[sj*N+si]=Kr[j*N+i];Ri[sj*N+si]=Ki[j*N+i]}}
+  fft2(Rr,Ri,true);const o=new Float64Array(N*N);for(let i=0;i<N*N;i++)o[i]=Math.hypot(Rr[i],Ri[i]);return o}
+const cK=$('kc'),cI=$('im'),cP=$('ph'),cSq=$('seq'),cCh=$('chart');[cK,cI,cP].forEach(c=>{c.width=N;c.height=N});
+const sizeFit=c=>{const r=devicePixelRatio||1,w=Math.round(c.clientWidth*r),h=Math.round(c.clientHeight*r);if(c.width!==w||c.height!==h){c.width=w;c.height=h}return [c.getContext('2d'),c.width,c.height,r]};
+function paintGray(c,arr,f){const x=c.getContext('2d'),im=x.createImageData(N,N);for(let i=0;i<N*N;i++){const g=f(arr[i],i),o=i*4;im.data[o]=im.data[o+1]=im.data[o+2]=g;im.data[o+3]=255}x.putImageData(im,0,0)}
+let imgData=new Float64Array(N*N);
+function drawImages(){const n=Math.floor(pos);imgData=n>0?recon(n):new Float64Array(N*N);paintGray(cI,imgData,v=>Math.max(0,Math.min(255,255*Math.pow(v/scale,.85))));
+  const x=cK.getContext('2d'),im=x.createImageData(N,N),acq=new Uint8Array(N);for(let q=0;q<n;q++)acq[ordr[q]]=1;let km=0;for(let i=0;i<N*N;i++)km=Math.max(km,Math.hypot(Kr[i],Ki[i]));
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const o=(j*N+i)*4,v=acq[j]?Math.log10(1+1e3*Math.hypot(Kr[j*N+i],Ki[j*N+i])/km)/3:0,g=Math.min(255,255*v);im.data[o]=g;im.data[o+1]=g;im.data[o+2]=g;im.data[o+3]=255}
+  if(n<N){const j=ordr[n];for(let i=0;i<N;i++){const o=(j*N+i)*4;im.data[o]=255;im.data[o+1]=60;im.data[o+2]=60}}x.putImageData(im,0,0)}
+function drawPhantom(){const x=cP.getContext('2d'),im=x.createImageData(N,N);const cc=[[0,0,0],...TK.map(k=>[parseInt(TT[k].c.slice(1,3),16),parseInt(TT[k].c.slice(3,5),16),parseInt(TT[k].c.slice(5,7),16)])];
+  for(let i=0;i<N*N;i++){const c=cc[TMAP[i]],o=i*4;im.data[o]=c[0];im.data[o+1]=c[1];im.data[o+2]=c[2];im.data[o+3]=255}x.putImageData(im,0,0)}
+function drawSeq(){const [x,w,h,r]=sizeFit(cSq);x.fillStyle='#0b1319';x.fillRect(0,0,w,h);const L=70*r,R=10*r,pw=w-L-R,rows=5,rh=h/rows,tmax=TE*1.5+30,X=t=>L+pw*t/tmax;
+  const lab=['RF','Gz slice','Gy phase','Gx readout','Echo signal'],cols=['#7fd0ff','#ffa24a','#6ee08a','#ff7aa8','#fff'];x.font=(11*r)+'px sans-serif';
+  rows&&lab.forEach((t,i)=>{x.fillStyle='rgba(255,255,255,.7)';x.textAlign='right';x.fillText(t,L-8*r,rh*i+rh/2+4*r);x.strokeStyle='rgba(255,255,255,.15)';x.lineWidth=1;x.beginPath();x.moveTo(L,rh*i+rh/2);x.lineTo(L+pw,rh*i+rh/2);x.stroke()});
+  const cy=i=>rh*i+rh/2,amp=rh*.38;
+  const draw=(i,pts,close)=>{x.strokeStyle=cols[i];x.lineWidth=2*r;x.beginPath();pts.forEach((p,k)=>k?x.lineTo(X(p[0]),cy(i)-p[1]*amp):x.moveTo(X(p[0]),cy(i)-p[1]*amp));x.stroke()};
+  const sinc=(c,wd,a)=>{const p=[];for(let k=0;k<=40;k++){const u=(k/40-.5)*2,t=c+u*wd/2,s=u===0?1:Math.sin(u*Math.PI*3)/(u*Math.PI*3);p.push([t,a*s])}return p};
+  const t90=4,t180=4+TE/2,tE=TE,pw90=Math.max(2,tmax*.05);
+  draw(0,[[0,0],...sinc(t90,pw90,.8),[tmax,0]].sort((a,b)=>a[0]-b[0]));
+  x.strokeStyle=cols[0];x.beginPath();const p180=sinc(t180,pw90,1.2);x.moveTo(X(p180[0][0]),cy(0));p180.forEach(p=>x.lineTo(X(p[0]),cy(0)-p[1]*amp));x.stroke();
+  const trap=(t0,wd,a)=>[[t0,0],[t0+wd*.15,a],[t0+wd*.85,a],[t0+wd,0]];
+  [[t90,pw90,.7],[t180,pw90,.7]].forEach(([t,wd,a])=>draw(1,trap(t-wd/2,wd,a)));draw(1,trap(t90+pw90/2,pw90*.6,-.5));
+  const ky=((ordr[Math.min(N-1,Math.floor(pos))]??N/2)-N/2)/(N/2);
+  for(let q=-4;q<=4;q++){x.globalAlpha=.25;draw(2,trap(t90+pw90+1,Math.max(.5,(t180-t90-pw90-2)*.6),q/4*.9));x.globalAlpha=1}draw(2,trap(t90+pw90+1,Math.max(.5,(t180-t90-pw90-2)*.6),ky*.9));
+  draw(3,trap(t180-pw90*1.5,pw90*.9,-.6));draw(3,trap(tE-pw90*.9,pw90*1.8,.7));
+  const e=[];for(let k=0;k<=60;k++){const u=(k/60-.5)*2,t=tE+u*pw90*1.3,s=u===0?1:Math.sin(u*Math.PI*4)/(u*Math.PI*4);e.push([t,s*Math.exp(-3*u*u)*(1-.85*Math.abs(ky))])}draw(4,e);
+  x.fillStyle='#fff';x.textAlign='center';x.fillText('90°',X(t90),rh*.18);x.fillText('180°',X(t180),rh*.18);x.fillText('TE = '+TE+' ms',X(tE),h-4*r);x.strokeStyle='rgba(255,255,255,.5)';x.setLineDash([4*r,4*r]);x.beginPath();x.moveTo(X(t90),rh*.3);x.lineTo(X(t90),h-14*r);x.moveTo(X(tE),rh*.3);x.lineTo(X(tE),h-14*r);x.stroke();x.setLineDash([]);
+  x.textAlign='left';x.fillStyle='rgba(255,255,255,.65)';x.fillText('Repeated every TR = '+TR+' ms, once for each line of k-space',L+4*r,h-4*r)}
+function drawChart(){const [x,w,h,r]=sizeFit(cCh);x.fillStyle='#0b1319';x.fillRect(0,0,w,h);const fs=10*r;x.font=fs+'px sans-serif';
+  [[0,'T2 decay: sideways signal',200,t=>t.t2,(t,tt)=>Math.exp(-tt/t.t2),TE,'TE'],[1,'T1 recovery: signal along the field',4000,t=>t.t1,(t,tt)=>1-Math.exp(-tt/t.t1),TR,'TR']].forEach(([k,title,tm,,f,mark,ml])=>{
+    const L=(k?w/2:0)+34*r,pw=w/2-42*r,T=22*r,ph=h-T-24*r,X=t=>L+pw*t/tm,Y=v=>T+ph*(1-v);x.fillStyle='rgba(255,255,255,.7)';x.textAlign='left';x.fillText(title,L-20*r,T-8*r);
+    x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=1;for(let q=0;q<=4;q++){x.beginPath();x.moveTo(L,Y(q/4));x.lineTo(L+pw,Y(q/4));x.stroke()}x.textAlign='center';[0,.5,1].forEach(q=>x.fillText(Math.round(tm*q)+' ms',X(tm*q),h-8*r));
+    TL.forEach(kk=>{const t=TT[kk];x.strokeStyle=t.c;x.lineWidth=(kk===SS.tis?3.5:1.6)*r;x.globalAlpha=kk===SS.tis?1:.7;x.beginPath();for(let i=0;i<=120;i++){const tt=tm*i/120,px=X(tt),py=Y(f(t,tt));i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();x.globalAlpha=1});
+    x.strokeStyle='#fff';x.setLineDash([5*r,4*r]);x.beginPath();x.moveTo(X(Math.min(mark,tm)),T);x.lineTo(X(Math.min(mark,tm)),T+ph);x.stroke();x.setLineDash([]);x.fillStyle='#fff';x.fillText(ml,X(Math.min(mark,tm)),T+10*r);
+    if(SS.t>=0&&((k===0&&SS.view==='T2')||(k===1&&SS.view==='T1'))){const t=TT[SS.tis],tt=Math.min(SS.t,tm);x.fillStyle='#ffee55';x.beginPath();x.arc(X(tt),Y(f(t,tt)),5*r,0,7);x.fill()}})}
+function updateReadout(){$('tro').textContent=TR+' ms';$('teo').textContent=TE+' ms';$('nzo').textContent=noiseP.toFixed(2)+'%';$('sdo').textContent=lps+' lines/s';
+  const mu=sigOf('muscle'),ed=sigOf('edema'),ft=sigOf('fat');const kind=TR<800&&TE<40?'T1-weighted':TR>2000&&TE>60?'T2-weighted':TR>2000&&TE<40?'proton-density weighted':'mixed weighting';
+  $('ir').textContent=`This is a ${kind} spin-echo scan. Relative signal: muscle ${(mu*100).toFixed(0)}, fat ${(ft*100).toFixed(0)}${FS?' (fat suppressed)':''}, oedema ${(ed*100).toFixed(0)}. A real scan with this TR would take about ${(TR*N/60000).toFixed(1)} minutes for ${N} lines. Here it is sped up.`}
+function setSeq(tr,te){TR=tr;TE=te;$('tr').value=tr;$('te').value=te;updateReadout();acquire()}
+$('pT1').onclick=()=>setSeq(500,15);$('pT2').onclick=()=>setSeq(3000,90);$('pPD').onclick=()=>setSeq(3000,15);
+$('tr').oninput=e=>{TR=+e.target.value;updateReadout()};$('te').oninput=e=>{TE=+e.target.value;updateReadout()};$('tr').onchange=$('te').onchange=acquire;
+$('nz').oninput=e=>{noiseP=+e.target.value;updateReadout()};$('nz').onchange=acquire;$('sd').oninput=e=>{lps=+e.target.value;updateReadout()};
+tog('tFS',v=>{FS=v;updateReadout();acquire()});
+$('oL').onclick=()=>{order='linear';$('oL').setAttribute('aria-pressed',true);$('oC').setAttribute('aria-pressed',false);acquire()};$('oC').onclick=()=>{order='centre';$('oC').setAttribute('aria-pressed',true);$('oL').setAttribute('aria-pressed',false);acquire()};
+$('aP').onclick=()=>{playing=!playing;$('aP').setAttribute('aria-pressed',playing);$('aP').textContent=playing?'Pause':'Play'};$('aR').onclick=acquire;
+const tipI=e=>{const b=cI.getBoundingClientRect(),i=Math.floor((e.clientX-b.left)/b.width*N),j=Math.floor((e.clientY-b.top)/b.height*N);if(i<0||j<0||i>=N||j>=N)return;const t=TMAP[j*N+i];$('ih').textContent=t?`${TT[TK[t-1]].n}: signal ${(100*sigOf(TK[t-1])).toFixed(0)} (relative units) · pixel brightness ${(100*Math.min(1,imgData[j*N+i]/scale)).toFixed(0)}%.`:'Outside the limb (air): no signal.'};
+cI.addEventListener('pointermove',tipI);cP.addEventListener('pointermove',e=>{const b=cP.getBoundingClientRect(),i=Math.floor((e.clientX-b.left)/b.width*N),j=Math.floor((e.clientY-b.top)/b.height*N);if(i<0||j<0||i>=N||j>=N)return;const t=TMAP[j*N+i];$('ih').textContent=t?TT[TK[t-1]].n:'Air'});
+$('lg').innerHTML=TK.map(k=>`<span><i style="background:${TT[k].c}"></i>${TT[k].n}</span>`).join('');
+// ================= animation loop =================
+let tm=0,last=performance.now();const glow=(id,c,v)=>{if(id===sel)return;const p=parts.find(q=>q.id===id);p.grp.traverse(o=>{if(o.isMesh&&o.material.emissive){o.material.emissive.setHex(c);o.material.emissiveIntensity=v*.9}})};
+function sized(r,c){const w=c.clientWidth,h=c.clientHeight,pr=r.getPixelRatio();if(c.width!==Math.floor(w*pr)||c.height!==Math.floor(h*pr)){r.setSize(w,h,false);return true}return false}
+renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;tm+=dt;
+  if(sized(renderer,cv)){cam.aspect=cv.clientWidth/cv.clientHeight;cam.updateProjectionMatrix()}
+  if(sized(r2,slc)){cm2.aspect=slc.clientWidth/slc.clientHeight;cm2.updateProjectionMatrix()}
+  exC+=(exT-exC)*Math.min(1,dt*4);
+  // imaging clock
+  const nBefore=Math.floor(pos);if(playing){if(pos<N)pos=Math.min(N,pos+dt*lps);else{hold+=dt;if(hold>3.5)acquire()}}
+  if(Math.floor(pos)!==nBefore||pos===0){drawImages()}
+  const u=pos%1,acq=playing&&pos<N&&pos>0;
+  parts.forEach(p=>{p.grp.visible=p.vis;p.grp.position.copy(p.home).addScaledVector(p.ex,exC)});
+  if(acq&&exC<.3){glow('rf',0x2a8bff,u<.3?Math.sin(Math.PI*u/.3):0);glow('grad',[0xff8a3d,0x4cd964,0x4aa3ff][Math.floor(u*3)%3],u>.2&&u<.9?.7:0);glow('sc',0x33ff88,u>.55&&u<.85?Math.sin(Math.PI*(u-.55)/.3):0);
+    const rp=u<.3?u/.3:2;rfRing.visible=u<.3;rfRing.scale.setScalar(Math.max(.02,.39*(1-rp)+.02));rfRing.material.opacity=.7*(1-rp);slice.visible=true;slice.material.opacity=.12+.14*Math.sin(u*TP*2)**2}
+  else{['rf','grad','sc'].forEach(id=>glow(id,0,0));rfRing.visible=false;slice.visible=false}
+  if(flines.visible){let q=0;FC.forEach((c,i)=>{for(let k=0;k<7;k++){const p=c.getPoint(((tm*.08+k/7)+i*.13)%1);fpp[q++]=p.x;fpp[q++]=p.y;fpp[q++]=p.z}});fpg.attributes.position.needsUpdate=true}
+  if(turn&&!renderer.xr.isPresenting)az+=dt*.3;
+  if(!renderer.xr.isPresenting){tgt.z=.3-.2*exC;const d=dist*(1+.7*exC),x=d*Math.cos(el)*Math.sin(az),y=d*Math.sin(el),z=d*Math.cos(el)*Math.cos(az);cam.position.set(tgt.x+x,tgt.y+y,tgt.z+z);cam.lookAt(tgt)}
+  renderer.render(scene,cam);
+  spinUpdate(dt);r2.render(sc2,cm2);drawSeq();drawChart();
+});
+select(null);restyle();updateReadout();acquire();drawPhantom();
+// ================= AR =================
+if(navigator.xr&&navigator.xr.isSessionSupported){navigator.xr.isSessionSupported('immersive-ar').then(ok=>{if(!ok){$('arn').hidden=false;return}
+  renderer.xr.enabled=true;$('ar').hidden=false;floor.visible=true;
+  $('ar').onclick=async()=>{try{const s=await navigator.xr.requestSession('immersive-ar',{optionalFeatures:['local-floor','dom-overlay'],domOverlay:{root:$('stage')}});
+    await renderer.xr.setSession(s);world.scale.setScalar(.34);world.position.set(0,-.2,-1.6);floor.visible=false;
+    s.addEventListener('end',()=>{world.scale.setScalar(1);world.position.set(0,0,0);world.rotation.y=0;floor.visible=true})}catch(e){$('arn').hidden=false}}})}else $('arn').hidden=false;
+</script>
+</body>
+</html>

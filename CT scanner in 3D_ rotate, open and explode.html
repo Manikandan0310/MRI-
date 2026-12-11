@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CT scanner in 3D</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#e8edf1;--panel:#fff;--ink:#14212b;--txt:#5b6b77;--line:#cfd8de;--acc:#1f6fd1;--s1:#eef2f5;--s2:#c9d3da;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d161d;--panel:#16252f;--ink:#e6eef3;--txt:#8fa3b0;--line:#2b3f4c;--acc:#5aa2ff;--s1:#22343f;--s2:#0e171d}}
+:root[data-theme="dark"]{--bg:#0d161d;--panel:#16252f;--ink:#e6eef3;--txt:#8fa3b0;--line:#2b3f4c;--acc:#5aa2ff;--s1:#22343f;--s2:#0e171d}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Schibsted Grotesk",system-ui,sans-serif;line-height:1.5}
+main{max-width:1100px;margin:0 auto;padding:18px 14px 28px}
+h1{font-size:1.6rem;margin:0 0 4px;letter-spacing:-.01em}
+p.lead{margin:0 0 12px;color:var(--txt);max-width:70ch}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+#stage{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:linear-gradient(var(--s1),var(--s2));min-height:420px}
+#c{display:block;width:100%;height:min(66vh,600px);touch-action:none;cursor:grab}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:var(--panel);border-top:1px solid var(--line)}
+.bar button,.pre button{font:inherit;font-weight:600;font-size:.85rem;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sl{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.85rem;flex:1 1 220px}
+.sl input{flex:1;accent-color:var(--acc)}
+#ar{position:absolute;top:10px;right:10px;font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:0;background:var(--acc);color:#fff;cursor:pointer}
+#hint{position:absolute;left:12px;top:10px;font-size:.8rem;color:var(--txt);pointer-events:none}
+.side{display:flex;flex-direction:column;gap:12px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.box h2{font-size:1rem;margin:0 0 8px}
+ul{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto}
+li{display:flex;align-items:center;gap:8px;padding:2px 0}
+li input{accent-color:var(--acc);width:16px;height:16px}
+li button{font:inherit;text-align:left;border:0;background:none;color:var(--ink);cursor:pointer;padding:3px 6px;border-radius:6px;flex:1}
+li button[aria-current=true]{background:var(--acc);color:#fff}
+#info h3{margin:0 0 4px;font-size:1.05rem}
+#info p{margin:0 0 8px;color:var(--txt)}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;font-size:.9rem}
+#info dt{color:var(--txt)}#info dd{margin:0;font-weight:600}
+small{display:block;color:var(--txt);margin-top:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>CT scanner in 3D</h1>
+  <p class="lead">A multi-slice CT scanner you can turn through 360°, open up and pull apart. Click any part, in the model or in the list, to see what it does.</p>
+  <div class="wrap">
+    <div>
+      <div id="stage">
+        <canvas id="c" aria-label="3D model of a CT scanner"></canvas>
+        <span id="hint">Drag to rotate · scroll or pinch to zoom · click a part</span>
+        <button id="ar" type="button" hidden>View in AR</button>
+        <div class="bar">
+          <span class="sl"><label for="ex">Explode</label><input id="ex" type="range" min="0" max="100" value="0"></span>
+          <span class="sl"><label for="sp">Gantry speed</label><input id="sp" type="range" min="0" max="200" value="60"></span>
+          <button id="bA" type="button">Assembled</button><button id="bO" type="button">Covers off</button><button id="bE" type="button">Exploded</button>
+          <button id="tT" type="button" aria-pressed="false">Turntable</button><button id="tS" type="button" aria-pressed="false">Scan</button><button id="tB" type="button" aria-pressed="false">X-ray beam</button><button id="tI" type="button" aria-pressed="false">Isolate part</button><button id="bR" type="button">Reset view</button>
+        </div>
+      </div>
+      <small id="arn" hidden>AR needs a phone or headset with WebXR (for example Chrome on a recent Android phone). The 3D view works on any device.</small>
+    </div>
+    <div class="side">
+      <div class="box" id="info"><h3>Select a part</h3><p>Click a part in the model or the list to see its function and typical specifications.</p></div>
+      <div class="box"><h2>Parts</h2><ul id="list"></ul></div>
+    </div>
+  </div>
+  <small>Representative third-generation multi-slice CT scanner (the tube and detector rotate together). The geometry is built in code from typical real proportions: a 70 cm bore, a source-to-detector distance of about 1 m and a gantry about 2 m wide. It is not a CAD model of one manufacturer's product, and real scanners differ in layout and specifications. The gantry rotation is slowed down so you can follow it.</small>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('c');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,2,.1,100);
+
+// ---- lighting and environment (a painted studio gives the metal something to reflect)
+(function(){
+  const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#f3f7fb');gr.addColorStop(.5,'#b9c5cf');gr.addColorStop(.52,'#6c7882');gr.addColorStop(1,'#2a3239');
+  g.fillStyle=gr;g.fillRect(0,0,1024,512);g.fillStyle='#fff';
+  [[120,60,220,70],[560,40,260,60],[820,110,160,50],[330,150,120,40]].forEach(r=>g.fillRect(...r));
+  const t=new THREE.CanvasTexture(c);t.mapping=THREE.EquirectangularReflectionMapping;t.encoding=THREE.sRGBEncoding;
+  scene.environment=new THREE.PMREMGenerator(renderer).fromEquirectangular(t).texture;
+})();
+scene.add(new THREE.HemisphereLight(0xffffff,0x56626c,.5));
+const key=new THREE.DirectionalLight(0xffffff,1.1);key.position.set(3.5,7,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+Object.assign(key.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:20});key.shadow.bias=-.0004;scene.add(key);
+const fill=new THREE.DirectionalLight(0xbcd4ff,.4);fill.position.set(-5,3,-2);scene.add(fill);
+const world=new THREE.Group();scene.add(world);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.ShadowMaterial({opacity:.28}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;world.add(floor);
+
+// ---- helpers
+const M=(c,m=.2,r=.5,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:m,roughness:r},o));
+const WHITE=()=>new THREE.MeshPhysicalMaterial({color:0xf3f5f7,roughness:.3,metalness:0,clearcoat:1,clearcoatRoughness:.12});
+const mk=(geo,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);return m};
+const B=(w,h,d,mat,x,y,z)=>mk(new THREE.BoxGeometry(w,h,d),mat,x,y,z);
+const CYZ=(r,len,mat,x,y,z,seg=40)=>{const g=new THREE.CylinderGeometry(r,r,len,seg);g.rotateX(Math.PI/2);return mk(g,mat,x,y,z)};
+function rr(w,h,r){const s=new THREE.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
+const ring=(s,r,rev=true)=>{const h=new THREE.Path();h.absarc(0,0,r,0,Math.PI*2,rev);s.holes.push(h);return s};
+function EX(shape,depth,bev=.012){const g=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:48});g.translate(0,0,-depth/2);return g}
+const torus=(r,t,z,mat)=>mk(new THREE.TorusGeometry(r,t,14,120),mat,0,0,z);
+const parts=[];
+function part(id,name,grp,parent,ex,info,opt={}){
+  grp.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.userData.pid=id;o.material=o.material.clone();o.material.userData.o={t:o.material.transparent,op:o.material.opacity,dw:o.material.depthWrite}}});
+  parent.add(grp);parts.push(Object.assign({id,name,grp,ex:new THREE.Vector3(...ex),info,vis:true,home:grp.position.clone()},opt));return grp;
+}
+const G=new THREE.Group();G.position.y=1.05;world.add(G);
+const R=new THREE.Group();G.add(R);
+const steel=()=>M(0x9aa5ae,.9,.35),dark=()=>M(0x2a3138,.5,.5),graphite=()=>M(0x3a434b,.3,.6),cu=()=>M(0xc77b4a,1,.28);
+
+// ---- covers
+let g=new THREE.Group();
+g.add(mk(EX(ring(rr(2,1.85,.22),.37),.05),WHITE(),0,0,.475));g.add(torus(.375,.012,.5,steel()));
+g.add(B(.5,.07,.012,M(0x05110a,.3,.2,{emissive:0x0b7a3a,emissiveIntensity:.5}),0,.76,.503));g.add(B(1.1,.012,.006,M(0x1f6fd1,.2,.3),0,.66,.503));
+part('front','Front cover plate',g,G,[0,0,2.1],{fn:'Cosmetic cover that closes the front of the gantry and frames the patient bore. It carries the status display and the laser lights that mark the scan position on the patient.',sp:[['Bore','about 70–80 cm'],['Material','painted composite']]});
+g=new THREE.Group();const band=rr(2,1.85,.22);band.holes.push(rr(1.9,1.75,.17));
+g.add(mk(EX(band,.9,0),WHITE()));
+part('shell','Outer shell',g,G,[0,0,-1.5],{fn:'Side and top covers that enclose the gantry, protect the moving parts and the patient, and guide cooling air. They are not the radiation shield. Shielding is built into the tube housing and collimator.',sp:[['Gantry size','about 2 m wide, under 1 m deep']]});
+g=new THREE.Group();g.add(mk(EX(rr(2,1.85,.22),.05),WHITE(),0,0,-.475));g.add(B(.7,.5,.01,M(0xd9dee2,.4,.5),.5,-.2,-.505));
+part('rear','Rear cover plate',g,G,[0,0,-2.5],{fn:'Closes the back of the gantry. Removable service panels give access for maintenance, and the power and network connections come in through it.',sp:[['Access','removable panels']]});
+
+// ---- stationary frame, brushes, base
+g=new THREE.Group();g.add(mk(EX(ring(rr(1.78,1.7,.2),.84),.05),M(0x5d6a75,.6,.5),0,0,-.34));
+g.add(B(1.9,.1,.9,dark(),0,-1.0,-.1));[[-.8,-.45],[.8,-.45],[-.8,.2],[.8,.2]].forEach(p=>g.add(CYZ(.05,.06,steel(),p[0],-1.045,p[1])));
+g.add(B(.08,.9,.08,M(0x5d6a75,.6,.5),-.86,-.5,-.34));g.add(B(.08,.9,.08,M(0x5d6a75,.6,.5),.86,-.5,-.34));
+[[.74,.06],[.74,-.02],[.74,-.1]].forEach(p=>{g.add(B(.07,.045,.05,dark(),p[0],p[1],-.27));g.add(B(.03,.03,.045,cu(),p[0]-.045,p[1],-.27))});
+part('frame','Stationary frame and base',g,G,[0,0,-1.0],{fn:'Carries the weight of the rotating drum through the main bearing and holds the motor, cooling unit and slip-ring brushes. Some scanners can tilt the whole gantry by about ±30°.',sp:[['Supports','several hundred kg of rotating mass']]});
+
+// ---- rotating drum and slip ring
+g=new THREE.Group();const ds=new THREE.Shape();ds.absarc(0,0,.78,0,Math.PI*2,false);ring(ds,.4);
+for(let i=0;i<8;i++){const h=new THREE.Path();const a=(i+.5)*Math.PI/4+.1;h.absarc(.58*Math.cos(a),.58*Math.sin(a),.07,0,Math.PI*2,true);ds.holes.push(h)}
+g.add(mk(EX(ds,.1),M(0x6a7782,.7,.45),0,0,-.12));g.add(torus(.78,.018,-.06,steel()),torus(.78,.018,-.18,steel()),torus(.42,.014,-.06,steel()));
+for(let i=0;i<16;i++){const a=i*Math.PI/8;g.add(CYZ(.014,.03,dark(),.72*Math.cos(a),.72*Math.sin(a),-.055,12))}
+part('drum','Rotating gantry drum',g,R,[0,0,-.2],{fn:'A rigid, finely balanced ring that carries the X-ray tube, detector and electronics around the patient. It turns on a large bearing and completes a rotation in roughly 0.25 to 1 second.',sp:[['Rotation time','about 0.25–1 s'],['Forces','many times gravity']]});
+g=new THREE.Group();[.62,.66,.7].forEach(r=>g.add(torus(r,.012,-.27,cu())));g.add(torus(.68,.03,-.3,M(0x20262b,.2,.7)));
+part('slip','Slip ring',g,R,[0,0,-.55],{fn:'Conducting rings on the drum with fixed brushes that ride on them. They pass power to the rotating side and carry data back, so the drum can spin continuously without twisting cables. This is what makes helical (spiral) scanning possible.',sp:[['Carries','power in, image data out']]});
+
+// ---- drive and cooling
+g=new THREE.Group();g.add(mk(new THREE.CylinderGeometry(.805,.805,.05,96,1,true).rotateX(Math.PI/2),M(0x15191c,0,.9,{side:THREE.DoubleSide}),0,0,-.2));
+{const a=-Math.PI*.2,px=.86*Math.cos(a),py=.86*Math.sin(a);g.add(CYZ(.075,.26,M(0x2e6f9e,.5,.4),px,py,-.26));g.add(CYZ(.05,.06,steel(),px,py,-.2));g.add(B(.2,.16,.04,dark(),px+.04,py-.02,-.31))}
+part('motor','Drive motor and belt',g,G,[.5,-.3,-.6],{fn:'An electric motor turns the drum through a belt or a direct drive. The speed must stay extremely steady, because any wobble in rotation shows up as artefacts in the image.',sp:[['Speed control','very constant']]});
+g=new THREE.Group();g.add(B(.32,.36,.09,M(0x74808a,.6,.5),0,0,0));for(let i=0;i<9;i++)g.add(B(.3,.012,.06,steel(),0,-.16+i*.04,.07));
+const fan=new THREE.Group();fan.add(CYZ(.02,.03,dark(),0,0,.13));for(let i=0;i<5;i++){const b=B(.1,.03,.008,dark(),.055,0,.13);const p=new THREE.Group();p.add(b);p.rotation.z=i*Math.PI*2/5;fan.add(p)}fan.position.set(0,0,.01);g.add(fan);g.position.set(-.72,.6,-.28);
+part('cool','Cooling unit',g,G,[-.4,.4,-.7],{fn:'A heat exchanger and fan that carry heat away from the tube oil and the electronics. Tube heating is one of the main limits on how long a scan can run.',sp:[['Tube heat storage','several million heat units (MHU)']]});
+
+// ---- X-ray tube
+g=new THREE.Group();
+g.add(B(.26,.27,.22,M(0x2c3b48,.6,.35,{transparent:true,opacity:.34}),0,.705,0));
+const an=new THREE.Group();an.add(CYZ(.07,.014,M(0xb0b8c0,1,.28),0,0,0,48));an.add(torus(.062,.005,0,M(0x4a4f55,1,.4)));an.add(CYZ(.012,.17,steel(),0,0,-.04,16));an.position.set(0,.69,0);g.add(an);g.userData.anode=an;
+g.add(B(.12,.12,.06,cu(),0,.69,-.1));g.add(CYZ(.1,.12,M(0xaad4ff,0,.1,{transparent:true,opacity:.2}),0,.69,0,40));
+g.add(B(.03,.03,.04,dark(),-.09,.6,0));
+{const l=mk(new THREE.CylinderGeometry(.003,.003,.075,6),new THREE.MeshBasicMaterial({color:0x66e0ff}),-.055,.612,0);l.rotation.z=Math.PI/2+.25;g.add(l)}
+g.add(B(.05,.012,.03,M(0xd8c07a,.8,.3),0,.572,0));
+part('tube','X-ray tube',g,R,[0,.55,.7],{fn:'Produces the X-rays. Electrons from a heated filament are accelerated by the tube voltage and strike a spinning tungsten-alloy anode. Less than 1% of the energy becomes X-rays and the rest becomes heat, so the anode spins to spread the heat around its track.',sp:[['Tube voltage','about 70–140 kV'],['Anode speed','roughly 8,000–10,000 rpm'],['Focal spot','under about 1 mm']]});
+const tubeG=g;
+g=new THREE.Group();const hv=new THREE.Group();hv.add(B(.32,.2,.15,M(0x2e4f6e,.4,.45),0,0,0));for(let i=0;i<3;i++)hv.add(CYZ(.025,.17,M(0x15191c,.1,.6),-.1+i*.1,0,0));
+hv.position.set(-.56,.32,0);hv.rotation.z=1.05;g.add(hv);
+part('hv','High-voltage generator',g,R,[-.35,.2,.6],{fn:'A compact high-frequency generator mounted on the drum. It turns the supplied power into the stable high voltage and tube current needed for the scan.',sp:[['Power','typically 60–100 kW']]});
+
+// ---- beam shaping
+g=new THREE.Group();g.add(B(.16,.05,.12,M(0x4b545c,.8,.4),0,.53,0));[-1,1].forEach(s=>g.add(B(.05,.016,.11,M(0x20262b,.9,.3),s*.045,.495,0)));
+part('coll','Collimator',g,R,[0,.1,1.5],{fn:'Adjustable lead or tungsten shutters just outside the tube. They shape the beam into a thin fan and set the slice width, so the patient is not exposed beyond the region being imaged.',sp:[['Beam width along patient','a few mm to over 100 mm']]});
+{const s=new THREE.Shape();s.moveTo(-.12,0);s.lineTo(.12,0);for(let i=0;i<=24;i++){const x=.12-i*.01;s.lineTo(x,.012+.05*Math.pow(x/.12,2))}s.closePath();
+ g=new THREE.Group();g.add(mk(EX(s,.08,0),M(0xcfe2e6,.1,.35),0,.4,0))}
+part('bow','Bow-tie filter',g,R,[0,0,2.0],{fn:'A shaped filter that is thin in the middle and thick at the edges, matching the round cross-section of the body. It removes low-energy X-rays and evens out the beam, which lowers patient dose and image artefacts.',sp:[['Material','typically aluminium or Teflon']]});
+
+// ---- detector, grid, electronics
+const FY=.62,FD=1.04,NM=34,A0=26*Math.PI/180,pol=(r,a)=>[r*Math.sin(a),FY-r*Math.cos(a)];
+const arc=(r,a,mesh)=>{const p=pol(r,a);mesh.position.set(p[0],p[1],mesh.position.z);mesh.rotation.z=a+Math.PI;return mesh};
+g=new THREE.Group();for(let i=0;i<NM;i++){const a=-A0+i*2*A0/(NM-1);g.add(arc(1.06,a,B(.027,.04,.12,M(0x20262b,.4,.5))));g.add(arc(1.043,a,B(.027,.006,.12,M(0xd7b25b,.9,.3))))}
+part('det','Detector array',g,R,[0,-.25,1.05],{fn:'A curved arc of small detector cells. A scintillator turns X-rays into light and a photodiode turns the light into an electrical signal. Modern scanners have many rows of cells along the patient axis, which is why they are called multi-slice scanners.',sp:[['Channels','hundreds per row'],['Rows','16 to 320']]});
+g=new THREE.Group();for(let i=0;i<NM;i++){const a=-A0+i*2*A0/(NM-1);g.add(arc(1.015,a,B(.007,.03,.12,M(0x5a626a,.9,.35))))}
+part('asg','Anti-scatter grid',g,R,[0,-.1,1.5],{fn:'Very thin metal plates aimed at the focal spot. They let straight X-rays through but block the rays scattered inside the patient, which would otherwise blur the image.',sp:[['Plates','tungsten or molybdenum']]});
+g=new THREE.Group();for(let i=0;i<17;i++){const a=-A0+(i+.5)*2*A0/17,b=arc(1.115,a,B(.05,.012,.16,M(0x1c6b3c,.2,.5)));g.add(b);[-.04,.04].forEach(z=>{const c=arc(1.126,a,B(.022,.008,.02,M(0x15191c,.3,.4)));c.position.z=z;g.add(c)})}
+part('das','Data acquisition system',g,R,[0,-.55,.45],{fn:'Electronics behind the detector that amplify the tiny signals, convert them into digital numbers and send them off the drum through the slip ring or a contactless link.',sp:[['Sampling','thousands of views per second']]});
+
+// ---- X-ray beam (not a selectable part)
+const fanS=new THREE.Shape();fanS.moveTo(0,FY);for(let i=0;i<=12;i++){const a=-A0+i*2*A0/12,p=pol(FD,a);fanS.lineTo(p[0],p[1])}fanS.closePath();
+const beam=mk(EX(fanS,.05,0),new THREE.MeshBasicMaterial({color:0xffd75e,transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide}));beam.visible=false;R.add(beam);
+
+// ---- patient table
+const couchHome=[0,.8,1.65];
+g=new THREE.Group();g.add(B(.46,.04,2.1,M(0x30363b,.2,.5),0,0,0));g.add(B(.42,.035,1.9,M(0x1d3b5c,0,.8),0,.0375,.05));g.add(B(.3,.05,.3,M(0x1d3b5c,0,.8),0,.07,-.85));
+g.position.set(...couchHome);
+part('couch','Patient couch',g,world,[0,.45,.5],{fn:'A carbon-fibre couch top that absorbs very little X-ray, on a motorised carriage. It slides the patient through the bore with sub-millimetre accuracy during scanning.',sp:[['Load','about 200 kg or more'],['Positioning','around 0.25 mm']]},{move:true});
+g=new THREE.Group();g.add(B(.9,.14,.95,M(0x2b3238,.3,.55),0,.07,1.55));g.add(B(.5,.3,.5,steel(),0,.29,1.55));g.add(B(.42,.3,.42,M(0xb8c1c8,.9,.3),0,.5,1.55));g.add(B(.5,.06,1.0,M(0x4a545c,.5,.4),0,.77,1.55));
+part('base','Table base and lift',g,world,[0,0,1.1],{fn:'Raises and lowers the couch so the patient can get on easily and then be centred in the bore.',sp:[['Height','adjusts over tens of centimetres']]});
+g=new THREE.Group();g.add(CYZ(.13,.55,M(0x7fd0e8,0,.15,{transparent:true,opacity:.4}),0,0,0,48));[[0,.0],[.05,.04],[-.05,.04]].forEach(p=>g.add(CYZ(.014,.5,M(0xf2efe6,0,.6),p[0],p[1],0,12)));g.position.set(0,.99,.9);
+part('phantom','Test phantom (patient stand-in)',g,world,[0,.95,.5],{fn:'A cylinder of water-equivalent material used to calibrate and test image quality. Here it stands in for the patient.',sp:[['Typical size','20–35 cm diameter']]},{move:true});
+
+// ---- selection, explode, styling
+let sel=null,isolate=false,exT=0,exC=0,couchZ=0;
+const list=$('list');
+parts.forEach(p=>{const li=document.createElement('li');li.innerHTML=`<input type="checkbox" checked aria-label="Show ${p.name}" id="v_${p.id}"><button type="button" id="b_${p.id}">${p.name}</button>`;list.appendChild(li);
+  $('v_'+p.id).onchange=e=>{p.vis=e.target.checked};$('b_'+p.id).onclick=()=>select(p.id)});
+function select(id){sel=sel===id?null:id;parts.forEach(p=>$('b_'+p.id).setAttribute('aria-current',p.id===sel));
+  const p=parts.find(q=>q.id===sel);
+  $('info').innerHTML=p?`<h3>${p.name}</h3><p>${p.info.fn}</p><dl>${p.info.sp.map(s=>`<dt>${s[0]}</dt><dd>${s[1]}</dd>`).join('')}</dl>`:'<h3>Select a part</h3><p>Click a part in the model or the list to see its function and typical specifications.</p>';restyle()}
+function restyle(){parts.forEach(p=>p.grp.traverse(o=>{if(!o.isMesh)return;const m=o.material,d=m.userData.o,on=p.id===sel,ghost=isolate&&sel&&!on;
+  if(m.emissive&&!m.userData.e0)m.userData.e0=[m.emissive.getHex(),m.emissiveIntensity];
+  if(m.emissive){m.emissive.setHex(on?0x2a66ff:m.userData.e0[0]);m.emissiveIntensity=on?.45:m.userData.e0[1]}
+  m.transparent=ghost||d.t;m.opacity=ghost?.07:d.op;m.depthWrite=ghost?false:d.dw;m.needsUpdate=true}))}
+function setCov(v){['front','shell','rear'].forEach(id=>{const p=parts.find(q=>q.id===id);p.vis=v;$('v_'+id).checked=v})}
+$('bA').onclick=()=>{exT=0;$('ex').value=0;setCov(true)};$('bO').onclick=()=>{exT=0;$('ex').value=0;setCov(false)};$('bE').onclick=()=>{exT=1;$('ex').value=100;setCov(true)};
+$('ex').oninput=e=>exT=e.target.value/100;
+const tog=(id,fn)=>$(id).onclick=()=>{const v=$(id).getAttribute('aria-pressed')!=='true';$(id).setAttribute('aria-pressed',v);fn(v)};
+let turn=false,scan=false;tog('tT',v=>turn=v);tog('tS',v=>scan=v);tog('tB',v=>beam.visible=v);tog('tI',v=>{isolate=v;restyle()});
+
+// ---- camera orbit
+const D0={az:.75,el:.32,dist:6.8};let az=D0.az,el=D0.el,dist=D0.dist;const tgt=new THREE.Vector3(0,.95,.2);
+$('bR').onclick=()=>{az=D0.az;el=D0.el;dist=D0.dist};
+const ptr=new Map();let moved=0,t0=0,pd=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;t0=performance.now();if(ptr.size===2){const [a,b]=[...ptr.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const p=ptr.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+  if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);dist=Math.max(2.5,Math.min(14,dist*pd/d));pd=d}
+  else if(renderer.xr.isPresenting)world.rotation.y+=dx*.01;else{az-=dx*.008;el=Math.max(-.15,Math.min(1.4,el+dy*.006))}});
+const ray=new THREE.Raycaster(),v2=new THREE.Vector2();
+cv.addEventListener('pointerup',e=>{ptr.delete(e.pointerId);if(moved<5&&performance.now()-t0<400){const r=cv.getBoundingClientRect();v2.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(v2,cam);
+  const h=ray.intersectObjects(world.children,true).find(h=>{if(!h.object.userData.pid)return false;if(isolate&&sel&&h.object.userData.pid!==sel)return false;let o=h.object;while(o){if(!o.visible)return false;o=o.parent}return true});
+  if(h)select(h.object.userData.pid)}});
+cv.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(2.5,Math.min(14,dist*Math.exp(e.deltaY*.001)))},{passive:false});
+
+// ---- animation
+const spin=()=>$('sp').value/100;
+let rot=0,tm=0,last=performance.now();
+renderer.setAnimationLoop(now=>{
+  const dt=Math.min(.05,(now-last)/1000);last=now;tm+=dt;
+  const w=cv.clientWidth,h=cv.clientHeight,r=renderer.getPixelRatio();
+  if(cv.width!==Math.floor(w*r)||cv.height!==Math.floor(h*r)){renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  exC+=(exT-exC)*Math.min(1,dt*4);
+  if(scan){rot+=spin()*2*Math.PI*dt;R.rotation.z=-rot;couchZ=-.72*(.5-.5*Math.cos(tm*.5));tubeG.userData.anode.rotation.z+=dt*30;fan.rotation.z+=dt*8}
+  if(beam.visible)beam.material.opacity=scan?.22+.1*Math.sin(tm*40):.3;
+  if(turn&&!renderer.xr.isPresenting)az+=dt*.35;
+  parts.forEach(p=>{p.grp.visible=p.vis;p.grp.position.copy(p.home).addScaledVector(p.ex,exC);if(p.move)p.grp.position.z+=couchZ});
+  if(!renderer.xr.isPresenting){tgt.z=.2-.5*exC;const x=dist*Math.cos(el)*Math.sin(az),y=dist*Math.sin(el),z=dist*Math.cos(el)*Math.cos(az);cam.position.set(tgt.x+x,tgt.y+y,tgt.z+z);cam.lookAt(tgt)}
+  renderer.render(scene,cam);
+});
+
+// ---- AR
+if(navigator.xr&&navigator.xr.isSessionSupported){
+  navigator.xr.isSessionSupported('immersive-ar').then(ok=>{
+    if(!ok){$('arn').hidden=false;return}
+    renderer.xr.enabled=true;$('ar').hidden=false;
+    $('ar').onclick=async()=>{try{
+      const s=await navigator.xr.requestSession('immersive-ar',{optionalFeatures:['local-floor','dom-overlay'],domOverlay:{root:$('stage')}});
+      await renderer.xr.setSession(s);world.scale.setScalar(.36);world.position.set(0,0,-1.6);
+      s.addEventListener('end',()=>{world.scale.setScalar(1);world.position.set(0,0,0);world.rotation.y=0})}catch(e){$('arn').hidden=false}};
+  });
+}else $('arn').hidden=false;
+select(null);restyle();
+</script>
+</body>
+</html>
